@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Manus Game Modes</title>
+  <style>
+    canvas {border:1px solid black;}
+    #menu {margin-bottom:10px;}
+  </style>
+</head>
+<body>
+  <h1>لعبة Manus (Clash Squad / Battle Royale / Lone Wolf)</h1>
+  <div id="menu">
+    <button onclick="chooseMode('clash')">Clash Squad</button>
+    <button onclick="chooseMode('battle')">Battle Royale</button>
+    <button onclick="chooseMode('lone')">Lone Wolf</button>
+  </div>
+  <canvas id="game" width="800" height="600"></canvas>
+
+  <script>
+    const ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
+    let myId=null, players={};
+
+    ws.onmessage = e=>{
+      const data = JSON.parse(e.data);
+      if(data.type==="welcome"){
+        myId = data.id; players = data.players;
+      }
+      if(data.type==="update"){
+        players = data.players;
+      }
+      draw();
+    };
+
+    function chooseMode(mode){
+      ws.send(JSON.stringify({type:"chooseMode", mode}));
+    }
+
+    // تحريك بالكيبورد
+    document.addEventListener("keydown", e=>{
+      if(e.key==="ArrowUp") ws.send(JSON.stringify({type:"move", dx:0, dy:-10}));
+      if(e.key==="ArrowDown") ws.send(JSON.stringify({type:"move", dx:0, dy:10}));
+      if(e.key==="ArrowLeft") ws.send(JSON.stringify({type:"move", dx:-10, dy:0}));
+      if(e.key==="ArrowRight") ws.send(JSON.stringify({type:"move", dx:10, dy:0}));
+      if(e.key===" ") ws.send(JSON.stringify({type:"attack"}));
+    });
+
+    const ctx = document.getElementById("game").getContext("2d");
+    function draw(){
+      ctx.clearRect(0,0,800,600);
+      for(const id in players){
+        const p = players[id];
+        ctx.fillStyle = (id===myId)?"blue":"red";
+        if(p.team==="A") ctx.fillStyle="green";
+        if(p.team==="B") ctx.fillStyle="orange";
+        ctx.fillRect(p.x,p.y,20,20);
+        ctx.fillStyle="black";
+        ctx.fillText(p.hp, p.x, p.y-5);
+      }
+    }
+  </script>
+</body>
+</html>
